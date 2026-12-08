@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<!--
+  Muse Starter Stack launch page (stack.onecubeup.com)
+  =====================================================
+  What this file is:
+    The single public door for the free Muse Starter Stack lead magnet and
+    the free live Muse Operator Workshop. One static page, no trackers,
+    no external requests except the Brevo form endpoint it posts to.
+
+  Parts:
+    1. Hero, in the magnet card design language (carbon black, ivory, flat
+       gold, Space Grotesk headlines, Manrope body, fonts in ./fonts).
+    2. Email capture gate. First name, email, and workshop session choice.
+       The guide PDF is NOT linked anywhere until a capture succeeds.
+    3. Workshop seat section, with the confirmation panel that a successful
+       capture fills in, including the session time in the visitor's own
+       timezone.
+    4. Privacy line and footer with the independent trainer disclaimer.
+
+  How to deploy:
+    See DEPLOY.md in this folder. Short version: create the Brevo list and
+    form, paste the form action URL into BREVO_FORM_ACTION in the script at
+    the bottom of this file, deploy this whole folder to Vercel, then point
+    the stack subdomain at it in GoDaddy DNS.
+
+  House rules baked in:
+    No em dashes anywhere. The only result number on the page is the 848
+    percent views figure, never an exact view count. Muse is described as
+    drafting, staging, organizing, and sweeping; Tré approves and posts.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Muse Starter Stack, free guide and live workshop, by Tré Wright</title>
+<meta name="description" content="Most people chat with Muse. Tré Wright gives it a job. Get the free Muse Starter Stack guide and save a free seat at the live Muse Operator Workshop, Tuesdays and Thursdays at 11:00 AM US Central.">
+<style>
+  /* Local variable fonts, copied from the magnet build so the page and the
+     PDF read as one designed set. No webfont CDN, no external requests. */
+  @font-face { font-family: 'Space Grotesk'; src: url('sg-var.ttf') format('truetype'); font-weight: 300 700; }
+  @font-face { font-family: 'Manrope'; src: url('manrope-var.ttf') format('truetype'); font-weight: 200 800; }
+
+  /* Palette of record, flat matte, no gradients:
+     carbon #0B0B0B, ivory #F7F5F0, gold #D4AF37. */
+  :root {
+    --carbon: #0B0B0B;
+    --ivory: #F7F5F0;
+    --gold: #D4AF37;
+    --gold-dark: #8a6d1f;
+    --muted: #b9b9be;
+    --panel: #141414;
+    --line: #2c2c2c;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--carbon);
+    color: var(--ivory);
+    font-family: 'Manrope', 'Liberation Sans', sans-serif;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 0 20px; }
+  h1, h2 { font-family: 'Space Grotesk', sans-serif; font-weight: 700; line-height: 1.12; margin: 0; }
+  p { margin: 0 0 14px 0; }
+  strong { font-weight: 800; }
+
+  .kicker {
+    font-size: 12px; font-weight: 800; letter-spacing: 3px;
+    text-transform: uppercase; color: var(--gold);
+  }
+
+  /* Hero */
+  .hero { text-align: center; padding: 64px 0 40px 0; }
+  .hero h1 { font-size: clamp(34px, 8.5vw, 54px); letter-spacing: -0.5px; margin-top: 22px; }
+  .hero .boxed {
+    color: var(--gold); border: 2.5px solid var(--gold);
+    padding: 0 10px; white-space: nowrap;
+  }
+  .hero .proof { font-size: 18px; margin-top: 26px; }
+  .hero .proof strong { color: var(--gold); }
+  .hero .byline { color: var(--muted); font-size: 15px; margin-top: 10px; }
+
+  .goldrule { height: 3px; background: var(--gold); margin: 26px 0; }
+
+  /* Panels */
+  .panel {
+    background: var(--panel); border: 1.5px solid var(--line);
+    padding: 24px 22px; margin: 0 0 28px 0;
+  }
+  .panel.gold-border { border: 2px solid var(--gold); }
+  .panel h2 { font-size: 26px; margin-bottom: 10px; }
+  .panel .lede { color: var(--muted); font-size: 16px; }
+
+  /* Capture form */
+  label { display: block; font-weight: 800; font-size: 14px; margin: 16px 0 6px 0; }
+  input, select {
+    width: 100%; padding: 13px 14px; font-size: 16px; font-family: inherit;
+    color: var(--ivory); background: #1d1d1d; border: 1.5px solid #3a3a3a;
+    border-radius: 0; appearance: none;
+  }
+  input:focus, select:focus { outline: 2px solid var(--gold); outline-offset: 1px; border-color: var(--gold); }
+  select {
+    background-image: linear-gradient(45deg, transparent 50%, var(--gold) 50%), linear-gradient(135deg, var(--gold) 50%, transparent 50%);
+    background-position: calc(100% - 20px) 55%, calc(100% - 14px) 55%;
+    background-size: 6px 6px; background-repeat: no-repeat;
+  }
+  .btn {
+    display: block; width: 100%; margin-top: 22px; padding: 15px 18px;
+    font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 17px;
+    color: var(--carbon); background: var(--gold); border: 2px solid var(--gold);
+    cursor: pointer; text-align: center; text-decoration: none;
+  }
+  .btn:hover { background: #e3c355; }
+  .btn[disabled] { opacity: 0.55; cursor: default; }
+  .status { margin-top: 16px; font-size: 15px; min-height: 1.4em; }
+  .status.error { color: #f0a3a3; }
+  .status.ok { color: var(--gold); font-weight: 800; }
+
+  /* Revealed only after a successful capture. The guide is never linked
+     before that moment; that gate is the point of this page. */
+  .hidden { display: none; }
+  .download-box { text-align: center; }
+  .download-box p { color: var(--muted); }
+
+  /* Workshop section */
+  .times { font-size: 16.5px; }
+  .agenda { color: var(--muted); }
+  .confirm {
+    border: 1.5px solid var(--gold); padding: 18px; margin-top: 18px;
+    background: #191713;
+  }
+  .confirm .big { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 19px; color: var(--gold); }
+
+  .privacy { text-align: center; color: var(--muted); font-size: 14px; padding: 4px 0 10px 0; }
+
+  footer {
+    border-top: 1px solid var(--line); margin-top: 30px; padding: 26px 0 44px 0;
+    color: var(--muted); font-size: 13.5px;
+  }
+  footer .close-line {
+    font-family: 'Space Grotesk', sans-serif; font-weight: 700;
+    color: var(--ivory); font-size: 17px; margin-bottom: 4px;
+  }
+  footer .tag { color: var(--gold); font-weight: 800; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 1. HERO -->
+  <header class="hero">
+    <div class="kicker">Independent guide. Not made by Meta.</div>
+    <h1>Most people chat<br>with <span class="boxed">MUSE</span>.<br><br>I give it a job.</h1>
+    <p class="proof">Thirty days of delegating, and my views are up <strong>848%</strong>.</p>
+    <p class="byline">The Muse Starter Stack, a free starter guide by <strong>Tré Wright</strong></p>
+  </header>
+
+  <!-- 2. EMAIL CAPTURE GATE -->
+  <section class="panel gold-border" aria-labelledby="gate-heading">
+    <h2 id="gate-heading">Get the free guide, save your seat</h2>
+    <p class="lede">Inside the guide: the 5 moves that turn Muse from a chat box into a worker, the Job Card template, 3 starter prompts you can paste today, and a 7 day starter plan. Tell me where to send it, pick your live workshop session below, and the download opens right here on this page.</p>
+
+    <!--
+      DEPLOY STEP (see DEPLOY.md): this form posts to Brevo.
+      When the Brevo form is created, set the BREVO_FORM_ACTION constant in
+      the script at the bottom of this file to the form action URL Brevo
+      gives you. Field names below (FIRSTNAME, EMAIL, SESSION) follow Brevo
+      conventions; rename them to match the attributes on your Brevo list if
+      you set the list up differently. While the constant is empty, the page
+      shows a capture not wired yet state and never pretends a signup worked.
+    -->
+    <form id="capture-form" novalidate>
+      <label for="field-name">First name</label>
+      <input id="field-name" name="FIRSTNAME" type="text" autocomplete="given-name" required>
+
+      <label for="field-email">Email</label>
+      <input id="field-email" name="EMAIL" type="email" autocomplete="email" required>
+
+      <label for="field-session">Pick your free workshop session</label>
+      <select id="field-session" name="SESSION" required>
+        <option value="2026-12-10">Thursday, December 10, 2026</option>
+        <option value="2026-12-15">Tuesday, December 15, 2026</option>
+        <option value="2026-12-17">Thursday, December 17, 2026</option>
+      </select>
+
+      <button class="btn" type="submit">Send my guide and save my seat</button>
+      <p class="status" id="form-status" role="status" aria-live="polite">The guide download unlocks on this page right after you sign up.</p>
+    </form>
+
+    <div id="download-box" class="download-box hidden">
+      <div class="goldrule"></div>
+      <p><strong>You are in.</strong> Your guide is ready, and your workshop confirmation is on its way to your inbox.</p>
+      <a class="btn" href="muse-starter-stack-v2.pdf" download>Download the Muse Starter Stack (PDF)</a>
+    </div>
+  </section>
+
+  <!-- 3. WORKSHOP SEAT SECTION -->
+  <section class="panel" aria-labelledby="workshop-heading">
+    <div class="kicker">Live, every week</div>
+    <h2 id="workshop-heading" style="margin-top:8px;">FREE LIVE WORKSHOP</h2>
+    <p>The <strong>Muse Operator Workshop</strong> is where we build yours together, live, where we turn one real task from your week into a working routine. Muse drafts, stages, organizes, and sweeps; you approve what ships. That is the method we practice in the room.</p>
+    <p><strong>Built for people who run a business or a team.</strong></p>
+    <p class="times"><strong>Every Tuesday and Thursday</strong><br>
+    11:00 AM US Central (CT) | 5:00 PM UK and Ireland | 6:00 PM Amsterdam, Berlin, Stockholm | 7:00 PM Helsinki</p>
+    <p class="agenda">60 minutes: 30 teaching, 10 building live, 10 mapping your first routine, 10 your questions.</p>
+    <p><strong>Next session: Thursday, December 10, 2026.</strong> No sessions December 24 or 31.</p>
+    <p>Bring one real task from your week. We turn it into a Job Card, live, and you leave with your next routine scheduled, not just notes.</p>
+
+    <div id="seat-confirm" class="confirm hidden">
+      <p class="big">Seat saved.</p>
+      <p style="margin:0;" id="seat-confirm-text"></p>
+    </div>
+  </section>
+
+  <!-- 4. PRIVACY LINE -->
+  <p class="privacy">We use your email only to send your workshop confirmation and reminders. No spam, no sharing.</p>
+
+  <!-- 5. FOOTER -->
+  <footer>
+    <p class="close-line">Freedom is close.</p>
+    <p><span class="tag">#FreedomIsClose</span></p>
+    <p>Tré Wright is an independent trainer, not affiliated with or endorsed by Meta. Muse is a product of Meta. Results described are his own; yours will depend on the work you put in.</p>
+    <p>The Muse Starter Stack, Tré Wright, One Cube Up.</p>
+  </footer>
+
+</div>
+
+<script>
+  // =====================================================================
+  // DEPLOY CONFIG
+  // Paste the Brevo form action URL between the quotes below, then deploy.
+  // While this is empty, the page runs in its not wired state on purpose:
+  // the form explains itself instead of faking a successful signup.
+  // =====================================================================
+  var BREVO_FORM_ACTION = "https://07250c9d.sibforms.com/serve/MUIFALdM49tx-_7qCxBEAJWZYPJw-OmUi2iSGhHd01T0j8Zs2qbHGf15Rt-flNR3GduSpl6joY0fHBZzqDavSB-YHU5qdC46Gsfn6KaNFNiYKhkVFGTC38B0R7WlUBFvo1wVx5ENm_0tZXSnBz5TITQhlp2QfMjtQSzvgX--WjOOzPXKmnrY1yBYJUn8NUxv0Ux7RHAyYQGyk-1d";
+
+  // Session dates offered in the select above, keyed by their ISO date so
+  // the confirmation text and the visitor local time always agree with the
+  // option the visitor picked.
+  var SESSION_LABELS = {
+    "2026-12-10": "Thursday, December 10, 2026",
+    "2026-12-15": "Tuesday, December 15, 2026",
+    "2026-12-17": "Thursday, December 17, 2026"
+  };
+
+  // Every listed session starts at 11:00 AM in Chicago. In December Chicago
+  // is on Central Standard Time, UTC minus 6, so the start is 17:00 UTC.
+  // Why this constant exists: if sessions are ever added in daylight time
+  // months, this hour changes to 16, and it must change here, in one place.
+  var SESSION_START_UTC_HOUR = 17;
+
+  var form = document.getElementById("capture-form");
+  var status = document.getElementById("form-status");
+  var downloadBox = document.getElementById("download-box");
+  var seatConfirm = document.getElementById("seat-confirm");
+  var seatConfirmText = document.getElementById("seat-confirm-text");
+
+  function setStatus(message, kind) {
+    status.textContent = message;
+    status.className = "status" + (kind ? " " + kind : "");
+  }
+
+  // Builds the confirmation sentence, including the session start converted
+  // into the visitor's own timezone, because a time that needs mental math
+  // is a seat that gets missed.
+  function describeSession(isoDate) {
+    var parts = isoDate.split("-");
+    var startUtc = new Date(Date.UTC(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]), SESSION_START_UTC_HOUR, 0));
+    var local = new Intl.DateTimeFormat(undefined, {
+      weekday: "long", month: "long", day: "numeric",
+      hour: "numeric", minute: "2-digit", timeZoneName: "short"
+    }).format(startUtc);
+    return "Your seat is saved for " + SESSION_LABELS[isoDate] + ". Where you are, that session starts " + local + ".";
+  }
+
+  form.addEventListener("submit", function (event) {
+    event.preventDefault();
+
+    var name = document.getElementById("field-name").value.trim();
+    var email = document.getElementById("field-email").value.trim();
+    var session = document.getElementById("field-session").value;
+
+    // Plain client side checks, so an empty box gets a clear answer here
+    // instead of a silent failure at the mail provider.
+    if (!name || !email || email.indexOf("@") < 1) {
+      setStatus("Add your first name and a valid email, and the guide is yours.", "error");
+      return;
+    }
+
+    // Not wired state: say so plainly. The download stays locked, because
+    // unlocking it without a capture would give away the whole point of
+    // this page, and pretending the signup worked would be worse.
+    if (!BREVO_FORM_ACTION) {
+      setStatus("Email capture is not wired up yet, so nothing was sent. Check back shortly, the workshop seats open with the next session.", "error");
+      return;
+    }
+
+    setStatus("Saving your seat...", "");
+
+    // Brevo form endpoints answer with a redirect and do not send CORS
+    // headers, so this posts in no-cors mode: a resolved request is the
+    // success signal available to the page, and a network failure is the
+    // only failure it can honestly report.
+    var body = new FormData(form);
+    fetch(BREVO_FORM_ACTION, { method: "POST", mode: "no-cors", body: body })
+      .then(function () {
+        setStatus("Done. Your confirmation is on its way to " + email + ".", "ok");
+        downloadBox.classList.remove("hidden");
+        seatConfirmText.textContent = describeSession(session);
+        seatConfirm.classList.remove("hidden");
+        form.querySelector("button[type=submit]").disabled = true;
+      })
+      .catch(function () {
+        setStatus("That did not go through. Check your connection and try once more.", "error");
+      });
+  });
+</script>
+</body>
+</html>
